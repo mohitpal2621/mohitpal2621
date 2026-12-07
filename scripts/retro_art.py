@@ -575,8 +575,32 @@ def hop_curve(t_contact, rise=16, contact_y=-11, bounce=4, a=256.0):
     return t0, t_land, pts
 
 
-def typing(T, lines, x, y, color, cursor_color, W, anchor="start", idp="c"):
-    """Lines typed one after another, each held for a moment; the first one shows when nothing animates."""
+# the boot-up, once per page load: the screen switches on like an old TV, then the logo drops in
+TV = 0.8      # length of the switch-on animations
+TV_ON = 0.42  # the picture is fully open
+DROP_GAP = 0.07
+
+
+def drop_curve(fall, t_fall=0.36, bounce=3, t_bounce=0.16):
+    """A logo letter falling `fall` game pixels under gravity, then one small bounce. Returns (length,
+    [(time, y)]) with y in whole game pixels, sampled at 30 fps and ending at rest."""
+    pts, last = [], None
+    for start, length, y_at in [(0.0, t_fall, lambda s: -fall * (1 - s * s)),
+                                (t_fall, t_bounce, lambda s: -bounce * 4 * s * (1 - s))]:
+        t = 0.0
+        while t < length - 1e-9:
+            y = js_round(y_at(t / length))
+            if y != last:
+                pts.append((start + t, y))
+                last = y
+            t += 1 / 30
+    pts.append((t_fall + t_bounce, 0))
+    return t_fall + t_bounce, pts
+
+
+def typing(T, lines, x, y, color, cursor_color, W, anchor="start", idp="c", begin=0.0):
+    """Lines typed one after another, each held for a moment, starting `begin` seconds in; the first one
+    shows when nothing animates."""
     per_char, hold, gap = 0.06, 2.2, 0.3
     spans, t = [], 0.0
     for line in lines:
@@ -598,14 +622,14 @@ def typing(T, lines, x, y, color, cursor_color, W, anchor="start", idp="c"):
         kt += [f"{end / total:.5f}", f"{(end + 0.001) / total:.5f}", "1"]
         defs.append(f'<clipPath id="{idp}{i}"><rect x="{x0 - 2:g}" y="{y - 4}" width="{(tw + 4) if i == 0 else 0:g}" height="26">'
                     f'<animate attributeName="width" calcMode="discrete" values="{";".join(wv)}" keyTimes="{";".join(kt)}" '
-                    f'dur="{total:.3f}s" repeatCount="indefinite"/></rect></clipPath>')
+                    f'dur="{total:.3f}s" begin="{begin:.2f}s" repeatCount="indefinite"/></rect></clipPath>')
         cur_x = [f"{x0 + k * 12:g}" for k in range(0, n + 1)]
         cursor = (f'<rect y="{y - 1}" width="10" height="16" fill="{cursor_color}" opacity="0">'
                   f'<animate attributeName="x" calcMode="discrete" values="{";".join([cur_x[0]] + cur_x + [cur_x[-1], cur_x[-1]])}" '
                   f'keyTimes="{";".join(["0"] + [f"{(start + k * per_char) / total:.5f}" for k in range(0, n + 1)] + [f"{end / total:.5f}", "1"])}" '
-                  f'dur="{total:.3f}s" repeatCount="indefinite"/>'
+                  f'dur="{total:.3f}s" begin="{begin:.2f}s" repeatCount="indefinite"/>'
                   f'<animate attributeName="opacity" calcMode="discrete" values="0;1;0" keyTimes="0;{start / total:.5f};{end / total:.5f}" '
-                  f'dur="{total:.3f}s" repeatCount="indefinite"/></rect>')
+                  f'dur="{total:.3f}s" begin="{begin:.2f}s" repeatCount="indefinite"/></rect>')
         prompt = T(line[:1], x0, y, cursor_color, 2)
         rest = T(line[1:], x0 + 12, y, color, 2)
         body.append(f'<g clip-path="url(#{idp}{i})">{prompt}{rest}</g>{cursor}')
@@ -634,30 +658,44 @@ def title_screen(narrow):
         y = 54
     shine_w = max(len(w) for w in logo_lines) * 6 * unit + 2 + 7 * unit + 4
     shine = "".join(f"M{-r} {r}h3v1h-3z" for r in range(7 * unit + 4))
+    # Once the picture is on, the letters drop in one at a time, bottom line first, so a falling letter
+    # never passes over one that has landed. Each starts just above the picture, so it waits out of sight.
+    order = [(i, j) for i in reversed(range(len(logo_lines))) for j, ch in enumerate(logo_lines[i]) if ch != " "]
+    drop_at = {key: TV_ON + 0.13 + n * DROP_GAP for n, key in enumerate(order)}
     logo_svg = ""
     for i, word in enumerate(logo_lines):
-        art, letters, lw, lh = logo_art(word, unit)
+        _, letters, lw, lh = logo_art(word, unit)
         lx = mid - lw * GP // 2
         defs.append(f'<clipPath id="lc{i}"><path d="{letters}"/></clipPath>')
-        logo_svg += (f'<g transform="translate({lx} {y}) scale({GP})">{art}<g clip-path="url(#lc{i})">'
+        drop_len, curve = drop_curve(-(-(y + lh * GP) // GP))
+        css.append(keyframes(f"drop{i}", [(t / drop_len, f"transform:translateY({v}px)", 1) for t, v in curve])
+                   + f".drop{i}{{animation:drop{i} {drop_len:.2f}s 1 both}}")
+        glyphs = "".join(f'<g class="drop{i} a" style="animation-delay:{drop_at[(i, j)]:.2f}s">'
+                         f'<g transform="translate({j * 6 * unit} 0)">{logo_art(ch, unit)[0]}</g></g>'
+                         for j, ch in enumerate(word) if ch != " ")
+        logo_svg += (f'<g transform="translate({lx} {y}) scale({GP})">{glyphs}<g clip-path="url(#lc{i})">'
                      f'<g class="shine a"><path fill="#fff1e8" fill-opacity=".85" d="{shine}"/></g></g></g>')
         y += lh * GP + 8
+    landed = max(drop_at.values()) + drop_len
     css.append(keyframes("shine", [(0, "transform:translateX(-4px)", shine_w + 4),
                                    (0.2, f"transform:translateX({shine_w}px)", 1)])
-               + ".shine{animation:shine 5s infinite;animation-delay:1.2s}")
+               + f".shine{{animation:shine 5s infinite backwards;animation-delay:{landed + 0.3:.2f}s}}")
     y += 12
     role_lines = [HERO_ROLE] if not narrow else ["FULL-STACK SOFTWARE", "DEVELOPER"]
     role_svg = ""
     for part in role_lines:
         role_svg += shadowed(T, [(part, GAME_BLUE)], mid, y, "middle")
         y += 24
+    role_svg = f'<g class="hide a" style="animation-duration:{landed - 0.05:.2f}s">{role_svg}</g>'
     y += 6
     for line in lines:  # each typed line, cursor included, keeps clear of the card's edges
         x0 = mid - T.width(line, 2) / 2
         assert x0 - card_x >= 8 and card_x + card_w - (x0 + len(line) * 12 + 10) >= 8, f"too wide for the card: {line}"
-    tdefs, tbody = typing(T, lines, mid, y, CREAM, GREEN, W, anchor="middle")
+    tdefs, tbody = typing(T, lines, mid, y, CREAM, GREEN, W, anchor="middle", begin=landed)
+    tbody = f'<g class="hide a" style="animation-duration:{landed:.2f}s">{tbody}</g>'
     y += 32
-    play_svg = f'<g class="blink">{shadowed(T, [(play, YELLOW)], mid, y, "middle")}</g>'
+    play_svg = (f'<g class="hide a" style="animation-duration:{landed + 0.15:.2f}s">'
+                f'<g class="blink">{shadowed(T, [(play, YELLOW)], mid, y, "middle")}</g></g>')
     y += 14 + 16
     card_h = y - card_y
     card = title_card(card_x, card_y, card_w, card_h)
@@ -760,19 +798,40 @@ def title_screen(narrow):
                 for n in ("bugx", "bugwalk", "bugflat", "hop", "onfeet", "inair", "pop", "popshow")),
         keyframes("blink", [(0, "opacity:1", 1), (0.5, "opacity:0", 1)]) + ".blink{animation:blink 1s infinite}",
         keyframes("tw", [(0, "fill:#fff1e8", 1), (0.85, "fill:#83769c", 1)]) + ".tw{animation:tw 3s infinite}",
+    ]
+    # ---- the switch-on: black screen, a bright line that widens, the picture opening out of it, a flash.
+    # Every piece rests in its finished state, so with motion turned off the picture is simply there.
+    inside = f"M6 4h{W - 18}v2h2v{H - 18}h-2v2h-{W - 18}v-2h-2v-{H - 18}h2z"
+    cx, cy = W / 2 - 3, H / 2 - 4
+    css += [
+        keyframes("crt", [(0, "opacity:0;transform:scale(1,.005)", 1), (0.27 / TV, "opacity:1;transform:scale(1,.005)", 6),
+                          (TV_ON / TV, "transform:scale(1,1)", 1)]),
+        keyframes("tvline", [(0, "opacity:0;transform:scale(.02,1)", 1), (0.12 / TV, "opacity:1;transform:scale(.02,1)", 6),
+                             (0.27 / TV, "opacity:1;transform:scale(1,1)", 1), (TV_ON / TV, "opacity:0;transform:scale(1,1)", 1)]),
+        keyframes("tvoff", [(0, "opacity:1", 1), (TV_ON / TV, "opacity:0", 1)]),
+        keyframes("flash", [(0, "opacity:0", 1), (TV_ON / TV, "opacity:.5", 4), ((TV_ON + 0.2) / TV, "opacity:0", 1)]),
+        f".crt,.tvline{{transform-origin:{cx:g}px {cy:g}px}}"
+        + "".join(f".{n}{{animation:{n} {TV:g}s 1 both}}" for n in ("crt", "tvline", "tvoff", "flash")),
+        "@keyframes hide{0%,to{opacity:0}}.hide{animation:hide 1s 1}",
         "@media (prefers-reduced-motion:reduce){.a,.blink{animation:none!important}}",
     ]
-    clip = f'<clipPath id="inside"><path d="M6 4h{W - 18}v2h2v{H - 18}h-2v2h-{W - 18}v-2h-2v-{H - 18}h2z"/></clipPath>'
-    body = (panel(W, H) + f'<g clip-path="url(#inside)">{world}</g>' + card + logo_svg
-            + role_svg + tbody + play_svg + "".join(top)
-            + f'<g transform="translate(0 {16})">{shadowed(T, HI_SCORE, mid, 0, "middle")}</g>')
+    clip = f'<clipPath id="inside"><path d="{inside}"/></clipPath>'
+    screen = (world + card + logo_svg
+              + role_svg + tbody + play_svg + "".join(top)
+              + f'<g transform="translate(0 {16})">{shadowed(T, HI_SCORE, mid, 0, "middle")}</g>')
+    body = (panel(W, H) + f'<path class="tvoff a" d="{inside}" fill="#000000" opacity="0"/>'
+            + f'<g class="crt a"><g clip-path="url(#inside)">{screen}</g></g>'
+            + f'<g class="tvline a" opacity="0"><rect x="6" y="{cy - 6:g}" width="{W - 18}" height="12" fill="{CREAM}" opacity=".2"/>'
+              f'<rect x="6" y="{cy - 2:g}" width="{W - 18}" height="4" fill="{CREAM}"/></g>'
+            + f'<path class="flash a" d="{inside}" fill="{CREAM}" opacity="0"/>')
     alt = (f"Mohit Pal. {HERO_ROLE.title()}. The title screen of my game PUSH TO PROD: my name as the logo over a "
            f"night city, a high score of 20M+ visits a month, and lines that type out: "
            + " · ".join(l[2:] for l in lines) + ". Click to play.")
     style = f"<style>{''.join(css)}</style>"
     return doc(W, H, body, style + clip + "".join(defs) + T.defs() + tdefs, alt,
-               "Pixel art: the developer from my game runs along glowing night grass under a scrolling city, "
-               "jumps on a bug and squashes it, while gold bits spin above the ground.")
+               "Pixel art: the screen switches on like an old TV and the letters of my name drop in. Then the "
+               "developer from my game runs along glowing night grass under a scrolling city, jumps on a bug and "
+               "squashes it, while gold bits spin above the ground.")
 
 
 # ---------------------------------------------------------------- section icons (14x14)
