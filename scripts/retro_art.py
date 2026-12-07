@@ -123,6 +123,15 @@ PROJECTS = [
 
 CONTACT_TEXT = "Always happy to talk about AI chat backends, serverless on AWS and in-app payments."
 CONTACT_NOTE = "mohitpal2621@gmail.com · Gurgaon, India"
+SCORES_TITLE = "HIGH SCORES"
+HIGH_SCORES = [  # rank, score, what it counts (at most 15 characters, so a row fits a phone), said aloud
+    ("1ST", "20M+", "VISITS A MONTH", "20M+ visits a month"),
+    ("2ND", "600K+", "APP INSTALLS", "600K+ app installs"),
+    ("3RD", "340+", "LEETCODE SOLVES", "340+ LeetCode problems solved"),
+    ("4TH", "2+", "YEARS IN PROD", "2+ years shipping to production"),
+]
+NEXT_UP = ("5TH", "???", "YOUR TEAM NEXT?", "your team next?")
+SCORE_COLOURS = ["#ffec27", "#ffa300", "#ff77a8", "#29adff", "#00e436", "#ff6c24"]  # the game's, top row first
 
 SECTIONS = [  # anchor, title, icon
     ("about", "ABOUT ME", "about"),
@@ -1372,19 +1381,90 @@ def project(name, title, icon_name, desc, tech, narrow):
     return doc(W, H, panel(W, H) + body, T.defs(), alt)
 
 
-# ---------------------------------------------------------------- contact
+# ---------------------------------------------------------------- contact: the game's high-score table
+def scores_alt():
+    """The table in words, for the picture's title and the README's alt text."""
+    rows = "; ".join(f"{r.lower()}, {said}" for r, _, _, said in HIGH_SCORES + [NEXT_UP])
+    return f"High scores: {rows}{'' if rows[-1] in '.?!' else '.'} {CONTACT_TEXT} {CONTACT_NOTE}"
+
+
 def contact(narrow):
+    """The last screen of the page, a bookend to the title screen: the game's high-score table filled with
+    real numbers. The colours chase down the rows as on an arcade cabinet, and the open fifth place blinks.
+    The README links the whole picture to my email."""
     T = Text("g")
     W = NARROW if narrow else WIDE
-    x0, x1 = (20, W - 30) if narrow else (30, W - 36)
-    width = (x1 - x0) // 12
-    b, y = paragraph(T, CONTACT_TEXT, x0, 26, width, CREAM, YELLOW, lh=24 if narrow else 26)
-    body = b
+    mid = (W - 6) // 2
+    rows = HIGH_SCORES + [NEXT_UP]
+    check_text(*(s for row in rows for s in row[:3]), CONTACT_TEXT, CONTACT_NOTE)
+    css, defs = [], []
+
+    # the heading, in the logo lettering of the title screen, with the same shine
+    unit = 1 if narrow else 2
+    art, letters, lw, lh = logo_art(SCORES_TITLE, unit)
+    y = 24 if narrow else 30
+    defs.append(f'<clipPath id="hc"><path d="{letters}"/></clipPath>')
+    sweep = "".join(f"M{-r} {r}h3v1h-3z" for r in range(lh))
+    head = (f'<g transform="translate({mid - lw * GP // 2} {y}) scale({GP})">{art}<g clip-path="url(#hc)">'
+            f'<g class="shine a"><path fill="{CREAM}" fill-opacity=".85" d="{sweep}"/></g></g></g>')
+    css.append(keyframes("shine", [(0, "transform:translateX(-4px)", lw + 4), (0.2, f"transform:translateX({lw}px)", 1)])
+               + ".shine{animation:shine 5s 1s infinite backwards}")
+    y += lh * GP + (20 if narrow else 28)
+
+    # the table: rank, score lined up on its last digit, and what it counts
+    scale, pitch, gap = (2, 26, 16) if narrow else (3, 38, 36)
+    rank_w = max(T.width(row[0], scale) for row in rows)
+    score_w = max(T.width(row[1], scale) for row in rows)
+    what_w = max(T.width(row[2], scale) for row in rows)
+    x_rank = mid - (rank_w + gap + score_w + gap + what_w) // 2
+    x_score = x_rank + rank_w + gap + score_w
+    x_what = x_score + gap
+    assert x_rank >= 16 and x_what + what_w <= W - 22, "the score table is too wide for the panel"
+    n, step = len(SCORE_COLOURS), 0.5
+    css.append(keyframes("cyc", [(s / n, f"fill:{SCORE_COLOURS[-s % n]}", 1) for s in range(n)])
+               + f".cyc{{animation:cyc {n * step:g}s infinite}}")
+    css.append(keyframes("blink", [(0, "opacity:1", 1), (0.65, "opacity:0", 1)]) + ".blink{animation:blink 1.2s infinite}")
+    table = ""
+    for k, (rank, score, what, _) in enumerate(rows):
+        def line(fill, d=0):
+            return (T(rank, x_rank + d, y + d, fill, scale) + T(score, x_score + d, y + d, fill, scale, "end")
+                    + T(what, x_what + d, y + d, fill, scale))
+        shadow = line(INK, scale)  # one font pixel down and right, like the game's HUD
+        if k < len(HIGH_SCORES):
+            # every row starts on its own colour and steps down the list; standing still, it keeps that one
+            table += (shadow + f'<g class="cyc a" fill="{SCORE_COLOURS[k]}" '
+                      f'style="animation-delay:-{(n - k) % n * step:g}s">{line(None)}</g>')
+        else:
+            table += f'<g class="blink a">{shadow}{line(CREAM)}</g>'
+        y += pitch
+    y += 14 if narrow else 22
+
+    # the invitation under the table
+    width = (W - 40) // 12 if narrow else 46
+    text, y = paragraph(T, CONTACT_TEXT, mid, y, width, CREAM, YELLOW, lh=24 if narrow else 26, anchor="middle")
     y += 6
-    b, y = paragraph(T, CONTACT_NOTE, x0, y, width, GREEN, GREEN, lh=24)
-    body += b
-    H = y + 14
-    return doc(W, H, panel(W, H) + body, T.defs(), f"{CONTACT_TEXT} {CONTACT_NOTE}")
+    note = ""
+    for part in CONTACT_NOTE.split(" · ") if narrow else [CONTACT_NOTE]:  # on a phone, one line each
+        b, y = paragraph(T, part, mid, y, width, GREEN, GREEN, lh=24, anchor="middle")
+        note += b
+    H = y + 16
+
+    stars = ""
+    if not narrow:
+        rnd, field = seeded(7), Rects()
+        for _ in range(60):
+            sx, sy = 4 * int(rnd() * (W - 30) / 4) + 12, 4 * int(rnd() * (H - 40) / 4) + 12
+            if x_rank - 48 < sx < x_what + what_w + 40 or rnd() < 0.55:
+                continue  # keep clear of the words, and sparse
+            field.add(sx, sy, 4, 4, CREAM if rnd() < 0.5 else "#83769c")
+        stars = field.svg()
+
+    css.append("@media (prefers-reduced-motion:reduce){.a{animation:none!important}}")
+    alt = scores_alt()
+    return doc(W, H, panel(W, H) + stars + head + table + text + note,
+               f"<style>{''.join(css)}</style>" + "".join(defs) + T.defs(), alt,
+               "Pixel art: an arcade high-score table in the lettering of my game's title screen. Its colours "
+               "chase down the rows, and the empty fifth place blinks.")
 
 
 # ---------------------------------------------------------------- everything

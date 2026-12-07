@@ -242,10 +242,12 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/contact-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/contact.svg" alt="Always happy to talk about AI chat backends, serverless on AWS and in-app payments. mohitpal2621@gmail.com · Gurgaon, India" width="100%" />
-  </picture>
+  <a href="mailto:mohitpal2621@gmail.com" title="Your team next? Email me">
+    <picture>
+      <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/contact-narrow.svg" />
+      <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/contact.svg" alt="High scores: 1st, 20M+ visits a month; 2nd, 600K+ app installs; 3rd, 340+ LeetCode problems solved; 4th, 2+ years shipping to production; 5th, your team next? Always happy to talk about AI chat backends, serverless on AWS and in-app payments. mohitpal2621@gmail.com · Gurgaon, India" width="100%" />
+    </picture>
+  </a>
 </p>
 
 <p align="center">
