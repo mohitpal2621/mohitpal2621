@@ -1,4 +1,4 @@
-"""The pixel art for the profile README: a title banner, section title bars, panels for About, experience,
+"""The pixel art for the profile README: a title screen from my game, section title bars, panels for About, experience,
 the arcade, the tech stack, side projects and contact, plus pixel buttons.
 
 Every panel with text also comes in a phone-sized version (*-narrow.svg) that the README swaps in on small
@@ -10,6 +10,7 @@ key numbers, short lines, and slow, faint animation.
 Usage: python3 scripts/retro_art.py   (writes art/pixel/*.svg)
 """
 import html
+import math
 import os
 import re
 import sys
@@ -26,25 +27,24 @@ PANEL, EDGE = "#0f1629", "#30405f"
 CREAM, MUTED = "#fff1e8", "#9aa3c7"
 GREEN, YELLOW = "#7ee787", "#f3ef7d"
 NAVY, NAVY_HI = "#1d2b53", "#2f4380"
-WIDE, NARROW = 860, 360
+WIDE, NARROW = 846, 360  # 846 px is GitHub's README column on desktop, so art pixels land on screen pixels
 
 
 # ---------------------------------------------------------------- content (edit the words here)
-HERO_TITLE = "HEY, I'M MOHIT"
 HERO_ROLE = "FULL-STACK SOFTWARE DEVELOPER"
 HERO_LINES = [
-    "> building AI chat apps with 20M+ visits a month",
+    "> hey, I'm Mohit. I build AI chat apps end to end",
     "> serverless, event-driven backends on AWS",
     "> LLM endpoints, LangChain agents, vector search",
     "> in-app payments on iOS and Android",
     "> 2+ years shipping to production",
 ]
-HERO_LINES_NARROW = [
-    "> AI chat apps, 20M+/month",
+HERO_LINES_NARROW = [  # at most 23 characters, so the line and its cursor sit inside the title card
+    "> I build AI chat apps",
     "> serverless on AWS",
-    "> LLMs, LangChain, agents",
-    "> iOS & Android payments",
-    "> 2+ years in production",
+    "> LLM agents, LangChain",
+    "> in-app payments",
+    "> 2+ years in prod",
 ]
 
 ABOUT_TEXT = ("I build AI chat apps with **20M+** visits a month and **600K+** installs, end to end: "
@@ -312,7 +312,25 @@ def layer(rows, key, x=0, y=0):
     return "".join(out)
 
 
-# ---------------------------------------------------------------- the hero (same character as the game)
+# ---------------------------------------------------------------- the hero: my game's title screen
+# The README opens on the title screen of PUSH TO PROD, set in the game's night world: the same palette,
+# tiles, sprites and logo lettering as docs/game, so the profile and the game read as one thing. The whole
+# picture links to the game. Its motion is CSS, so a device that asks for reduced motion gets the still
+# frame, and the still frame is a finished picture on its own.
+GP = 4  # one game pixel is 4 px here: tiles, sprites and the logo share one grid
+
+NIGHT_SKY = ["#0c1022", "#111d35", "#152448", "#1d2b53", "#25356b"]
+NIGHT_TILE = {"g": "#29adff", "G": "#065ab5", "d": "#5f574f", "D": "#3a3640"}
+GAME_BLUE = "#29adff"
+LOGO = "MOHIT PAL"
+LOGO_BANDS = ["#ffec27", "#ffec27", "#ffa300", "#ff6c24"]  # the game's title colours, top to bottom
+# the game stamps its logo outline one pixel all round and three pixels deep underneath
+LOGO_RIM = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1),
+            (0, 2), (1, 2), (-1, 2), (0, 3), (1, 3), (-1, 3)]
+HI_SCORE = [("HI-SCORE ", CREAM), ("20M+", YELLOW), (" VISITS/MO", CREAM)]
+PLAY = {False: "▶ CLICK TO PLAY", True: "▶ TAP TO PLAY"}
+
+# ---- sprites, copied from docs/game/art.js
 HERO_KEY = {"k": INK, "h": "#2e1f27", "s": "#d58c5d", "R": "#ff004d", "r": "#be1250", "c": "#29adff",
             "C": "#065ab5", "w": "#fff1e8", "j": "#1d2b53", "f": "#fff1e8"}
 HEAD = [
@@ -327,72 +345,234 @@ HEAD = [
     "...khsssssssk...",
     "....kksssskk....",
 ]
-BODY = ["...kcccwwccck...", "..kccccccccck...", "..kCcccccccCk...", "..kCCCCCCCCk....",
-        "...kjjjkjjjk....", "..kfffk.kfffk..."]
-ARM_UP = '<path fill="#1b1325" d="M12 3h1v1h-1zM14 3h1v1h-1zM12 4h3v1h-3z"/><path fill="#d58c5d" d="M13 3h1v1h-1z"/><path fill="#29adff" d="M12 5h2v5h-2z"/>'
-ARM_WAVE = '<path fill="#1b1325" d="M13 2h1v1h-1zM15 2h1v1h-1zM13 3h3v1h-3z"/><path fill="#d58c5d" d="M14 2h1v1h-1z"/><path fill="#29adff" d="M13 4h2v6h-2z"/>'
-
-BLOCK = [
-    ".kkkkkkkkkkkkkk.",
-    "kyyyyyyyyyyyyyyk",
-    "kyoyyyyyyyyyyoYk",
-    "kyyyyyyyyyyyyyYk",
-    "kyyyykkyyykkyyYk",
-    "kyyykyyyyyyykyYk",
-    "kyyykyyyyyyykyYk",
-    "kyykyyyyyyyyykYk",
-    "kyyykyyyyyyykyYk",
-    "kyyykyyyyyyykyYk",
-    "kyyyykkyyykkyyYk",
-    "kyyyyyyyyyyyyyYk",
-    "kyyyyyyyyyyyyyYk",
-    "kyoyyyyyyyyyyoYk",
-    "kYYYYYYYYYYYYYYk",
-    ".kkkkkkkkkkkkkk.",
+TORSO = ["...kcccwwccck...", "..kccccccccck...", "..kCcccccccCsk..", "..kCCCCCCCCkk..."]
+RUN = [HEAD + TORSO + legs for legs in ([".kjjjk..kjjjk...", "kfffk....kfffk.."],
+                                        ["....kjjjjjk.....", "....kffffk......"],
+                                        ["..kjjjkkjjjk....", ".kfffk..kfffk..."])]
+JUMP = HEAD + ["..kkcccwwccckk..", ".kscccccccccsk..", "..kCcccccccCk...", "..kCCCCCCCCk....",
+               "...kjjjkjjjjk...", "...kfffkkffk...."]
+BUG_KEY = {"k": INK, "g": "#00e436", "G": "#008751", "l": "#a8e72e", "w": "#fff1e8", "e": "#000000"}
+_BUG_BODY = ["...kkgglgggkk...", "..kgglllggGggk..", ".kwwkgggggGgggk.", ".kwekgggggGgggk.",
+             ".kwwkGGGGGGGGGk.", "..kkGGGGGGGGGk..", "...kkkkkkkkkk..."]
+BUG = [
+    ["." * 16] * 3 + ["...k......k.....", "....k....k......", ".....kkkkkk....."] + _BUG_BODY
+    + ["...k.k..k..k.k..", "..k..k..k..k..k.", "." * 16],
+    ["." * 16] * 3 + ["....k......k....", "....k.....k.....", ".....kkkkkk....."] + _BUG_BODY
+    + ["....k.k..k.k....", "....k.k..k.k....", "." * 16],
+    ["." * 16] * 10 + ["....kkkkkkkk....", "..kkggglgggGkk..", ".kwekgggggGgggk.", ".kkkGGGGGGGGGkk.",
+                       "..kkkkkkkkkkkk..", "." * 16],
 ]
-BLOCK_KEY = {"k": INK, "y": "#ffec27", "Y": "#ffa300", "o": "#fff1e8"}
-COIN = [
-    "..kkkk..",
-    ".kywwyk.",
-    "kywyyyYk",
-    "kyyyoyYk",
-    "kyyyoyYk",
-    "kyyyoyYk",
-    "kyyooyYk",
-    ".kyyyYk.",
-    "..kkkk..",
+BIT_KEY = {"k": INK, "y": "#ffec27", "Y": "#ffa300", "o": "#ab5236", "w": "#fff1e8"}
+BIT = [
+    [".....kkkkkk.....", "....kywwyyyk....", "...kywyyoyyYk...", "...kyyyooyyYk...", "...kyyyyoyyYk...",
+     "...kyyyyoyyYk...", "...kyyyyoyyYk...", "...kyyyyoyyYk...", "...kyyyoooyYk...", "....kyyyyyYk....",
+     ".....kkkkkk....."],
+    ["......kkkk......", ".....kywyYk.....", ".....kwyyYk.....", ".....kyoyYk.....", ".....kyoyYk.....",
+     ".....kyoyYk.....", ".....kyoyYk.....", ".....kyoyYk.....", ".....kyoyYk.....", ".....kyyyYk.....",
+     "......kkkk......"],
+    [".......kk.......", "......kwYk......"] + ["......kyYk......"] * 8 + [".......kk......."],
+    ["......kkkk......", ".....kywyYk.....", ".....kwooYk.....", ".....koyoYk.....", ".....koyoYk.....",
+     ".....koyoYk.....", ".....koyoYk.....", ".....koyoYk.....", ".....kyooYk.....", ".....kyyyYk.....",
+     "......kkkk......"],
 ]
-COIN_KEY = {"k": INK, "y": "#ffec27", "Y": "#ffa300", "o": "#ab5236", "w": "#fff1e8"}
-GROUND = [
-    "gggggggggggggggg",
-    "gGgggggGgggggGgg",
-    "GdGgGdGGgGGdGgGd",
-    "dddGdddddGdddddd",
-    "dddddddddddddddd",
-    "ddDddddddddDdddd",
-    "dddddddddddddddd",
-    "ddddddDdddddddDd",
+BIT_SPIN = [0, 1, 2, 3, 2, 1]  # the coin turns edge-on and back
+GROUND_TOP = [
+    "gggggggggggggggg", "gGgggggGgggggGgg", "GdGgGdGGgGGdGgGd", "dddGdddddGdddddd",
+    "dddddddddddddddd", "ddDddddddddDdddd", "dddddddddddddddd", "ddddddDdddddddDd",
+    "dddddddddddddddd", "dDddddddddDddddd", "dddddddddddddddd", "ddddddDddddddddd",
+    "dddddddddddddDdd", "ddDddddddddddddd", "dddddddddDdddddd", "dddddddddddddddd",
 ]
-GROUND_KEY = {"g": "#00e436", "G": "#008751", "d": "#ab5236", "D": "#742f29"}
 
 
-def scene(scale):
-    """The game's hero waving under a floating code block that pops a coin now and then."""
-    W, H = 40, 40
-    c = Canvas(W, H)
-    for x0 in range(0, W, 16):
-        c.sprite(x0, 32, GROUND, GROUND_KEY)
-    c.sprite(4, 16, HEAD + BODY, HERO_KEY)
-    base = c.svg()
-    # the arm waves twice, then rests
-    arm = (f'<g>{anim_discrete([1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1], 6)}<g transform="translate(4 16)">{ARM_UP}</g></g>'
-           f'<g opacity="0">{anim_discrete([0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0], 6)}<g transform="translate(4 16)">{ARM_WAVE}</g></g>')
-    block = (f'<g><animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -2;0 0;0 0" '
-             f'keyTimes="0;.5;.53;.58;1" dur="6s" repeatCount="indefinite"/>{layer(BLOCK, BLOCK_KEY, 22, 6)}</g>')
-    coin = (f'<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.5;.51;.62;.68;1" dur="6s" repeatCount="indefinite"/>'
-            f'<animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -9;0 -9" keyTimes="0;.5;.64;1" dur="6s" repeatCount="indefinite"/>'
-            f'{layer(COIN, COIN_KEY, 26, -2)}</g>')
-    return W * scale, H * scale, f'<g transform="scale({scale})">{base}{arm}{block}{coin}</g>'
+# ---- the game's own drawing helpers, ported from docs/index.html
+def js_round(v):
+    """Math.round: halves go up."""
+    return int(math.floor(v + 0.5))
+
+
+def seeded(seed):
+    """The game's seeded random numbers, reproduced exactly (JavaScript does this maths in doubles)."""
+    state = [seed]
+
+    def rnd():
+        state[0] = int(float(state[0]) * 1103515245.0 + 12345.0) & 0x7FFFFFFF
+        return state[0] / 0x7FFFFFFF
+    return rnd
+
+
+class Rects:
+    """Plain rectangles, gathered into one path per colour."""
+
+    def __init__(self):
+        self.by = {}
+
+    def add(self, x, y, w, h, colour):
+        if w > 0 and h > 0:
+            self.by.setdefault(colour, []).append(f"M{x} {y}h{w}v{h}h{-w}z")
+
+    def svg(self):
+        return "".join(f'<path fill="{c}" d="{"".join(d)}"/>' for c, d in self.by.items())
+
+
+def pixels_path(points):
+    """One path covering a set of (x, y) pixels, merged into horizontal runs."""
+    rows = {}
+    for x, y in points:
+        rows.setdefault(y, []).append(x)
+    out = []
+    for y in sorted(rows):
+        xs = sorted(rows[y])
+        start = prev = xs[0]
+        for x in xs[1:] + [None]:
+            if x is not None and x == prev + 1:
+                prev = x
+                continue
+            out.append(f"M{start} {y}h{prev - start + 1}v1h-{prev - start + 1}z")
+            if x is not None:
+                start = prev = x
+    return "".join(out)
+
+
+def disc(cv, cx, cy, r, colour):
+    for dy in range(-r, r + 1):
+        half = js_round(math.sqrt(r * r - dy * dy))
+        cv.rect(cx - half, cy + dy, half * 2 + 1, 1, colour)
+
+
+def night_sky(w, h):
+    """The game's night sky: five bands, with a checkerboard dither where they meet."""
+    band = h / len(NIGHT_SKY)
+    sky = Rects()
+    for i, c in enumerate(NIGHT_SKY):
+        sky.add(0, js_round(i * band), w, math.ceil(band) + 1, c)
+    dither = ""
+    for i in range(1, len(NIGHT_SKY)):
+        y0 = js_round(i * band)
+        # rows 0-1 take every other pixel, rows 2-3 every fourth: a dashed line paints each row
+        for yy, (x0, gap) in enumerate([(0, 1), (1, 1), (2, 3), (3, 3)]):
+            dither += (f'<path d="M{x0} {y0 + yy + 0.5:g}H{w}" stroke="{NIGHT_SKY[i - 1]}" '
+                       f'stroke-dasharray="1 {gap}"/>')
+    return sky.svg() + dither
+
+
+def night_city(w, h, colour, lit, seed):
+    """One layer of the game's night city: towers, a few antennas and warm windows. It stops at `w`, so
+    two copies side by side tile without a seam."""
+    rnd = seeded(seed)
+    out = Rects()
+    px = 0
+    while px < w:
+        bw = 14 + int(rnd() * 18)
+        bh = 18 + int(rnd() * (h - 22))
+        out.add(px, h - bh, min(bw, w - px), bh, colour)
+        if rnd() < 0.3 and px + bw // 2 < w:
+            out.add(px + bw // 2, h - bh - 6, 1, 6, colour)
+        for yy in range(h - bh + 4, h - 4, 5):
+            for xx in range(px + 3, px + bw - 3, 4):
+                if rnd() < lit:
+                    lamp = "#ffec27" if rnd() < 0.7 else "#ffa300"
+                    if xx + 2 <= w:
+                        out.add(xx, yy, 2, 2, lamp)
+        px += bw + 2
+    return out.svg()
+
+
+def moon_art():
+    """The game's moon: a disc with two grey craters (24 x 24)."""
+    cv = Canvas(24, 24)
+    disc(cv, 12, 12, 10, "#fff1e8")
+    disc(cv, 15, 9, 3, "#c2c3c7")
+    disc(cv, 8, 15, 2, "#c2c3c7")
+    return cv.svg()
+
+
+def logo_art(text, unit):
+    """The game's logo lettering (logoText in docs/index.html): every glyph pixel is `unit` game pixels,
+    banded yellow to orange, on an ink rim that runs three pixels deep underneath.
+    Returns the art, the letters alone (for the shine to clip to), the width and the height, in game pixels."""
+    fill = {}
+    for i, ch in enumerate(text):
+        for ry, row in enumerate(FONT[ch][:7] if ch != " " else []):
+            band = LOGO_BANDS[min(len(LOGO_BANDS) - 1, int(ry / 7 * len(LOGO_BANDS)))]
+            for rx, c in enumerate(row):
+                if c == "#":
+                    for yy in range(unit):
+                        for xx in range(unit):
+                            fill[((i * 6 + rx) * unit + xx + 1, ry * unit + yy + 1)] = band
+    rim = {(x + dx, y + dy) for (x, y) in fill for dx, dy in LOGO_RIM}
+    by_band = {}
+    for p, c in fill.items():
+        by_band.setdefault(c, []).append(p)
+    art = f'<path fill="{INK}" d="{pixels_path(rim)}"/>' + "".join(
+        f'<path fill="{c}" d="{pixels_path(ps)}"/>' for c, ps in by_band.items())
+    return art, pixels_path(fill), (len(text) * 6 - 1) * unit + 2, 7 * unit + 4
+
+
+def title_card(x, y, w, h):
+    """The title card: the game puts its title on a dark card; here it is the README's own panel, so the
+    hero and the sections below it are made of the same stuff."""
+    return frame(x, y, w, h, PANEL, EDGE, shadow="#000000")
+
+
+def shadowed(T, runs, x, y, anchor="start"):
+    """Coloured runs of pixel text on an ink drop shadow, like the game's HUD."""
+    n = sum(len(s) for s, _ in runs)
+    if anchor == "middle":
+        x -= T.width("x" * n, 2) / 2
+    out, pos = [T("".join(s for s, _ in runs), x + 2, y + 2, INK, 2)], 0
+    for s, colour in runs:
+        if s.strip():
+            out.append(T(s, x + pos * 12, y, colour, 2))
+        pos += len(s)
+    return "".join(out)
+
+
+# ---- motion: CSS keyframes that jump between whole pixels
+LOOP = 6.0  # one bug walks in and gets stomped every LOOP seconds
+
+
+def keyframes(name, stops):
+    """@keyframes from (time 0..1, declarations, steps to the next stop) stops. Every interval jumps in
+    whole steps, so moving art stays on the pixel grid."""
+    body = "".join(f"{t * 100:.3f}%{{{decl};animation-timing-function:steps({max(1, n)},end)}}"
+                   for t, decl, n in stops)
+    return f"@keyframes {name}{{{body}}}"
+
+
+def frame_cycle(name, sequence, frame):
+    """Keyframes that show sprite `frame` in each slot of `sequence` where it appears."""
+    n = len(sequence)
+    return keyframes(name, [(k / n, f"opacity:{1 if sequence[k] == frame else 0}", 1) for k in range(n)])
+
+
+def window(name, t0, t1, inside=1):
+    """Opacity `inside` between t0 and t1 seconds of the loop, the other value outside."""
+    out = 1 - inside
+    stops = [(t0 / LOOP, f"opacity:{inside}", 1)] if t0 <= 0 else [(0, f"opacity:{out}", 1), (t0 / LOOP, f"opacity:{inside}", 1)]
+    if t1 < LOOP:
+        stops.append((t1 / LOOP, f"opacity:{out}", 1))
+    return keyframes(name, stops)
+
+
+def hop_curve(t_contact, rise=16, contact_y=-11, bounce=4, a=256.0):
+    """The stomp: a jump `rise` pixels high that comes down on the bug at t_contact (feet at contact_y),
+    bounces `bounce` pixels off it and lands. Returns (take-off, landing, [(time, y)]) with y in whole
+    game pixels, sampled at 30 fps."""
+    v_up, v_b = 2 * math.sqrt(a * rise), 2 * math.sqrt(a * bounce)
+    t0 = t_contact - math.sqrt(rise / a) - math.sqrt((rise + contact_y) / a)
+    t_land = t_contact + (v_b + math.sqrt(v_b * v_b - 4 * a * contact_y)) / (2 * a)
+    pts, last = [], 0
+    for start, end, y_at in [(t0, t_contact, lambda s: -v_up * s + a * s * s),
+                             (t_contact, t_land, lambda s: contact_y - v_b * s + a * s * s)]:
+        t = start
+        while t < end - 1e-9:
+            y = min(0, js_round(y_at(t - start)))
+            if y != last or t == t_contact:
+                pts.append((t, y))
+                last = y
+            t += 1 / 30
+    pts.append((t_land, 0))
+    return t0, t_land, pts
 
 
 def typing(T, lines, x, y, color, cursor_color, W, anchor="start", idp="c"):
@@ -432,55 +612,167 @@ def typing(T, lines, x, y, color, cursor_color, W, anchor="start", idp="c"):
     return "".join(defs), "".join(body)
 
 
-def stars(W, H, n, seed, area_h):
-    """A few faint pixel stars; some twinkle slowly."""
-    import random
-    rnd = random.Random(seed)
-    out = []
-    for i in range(n):
-        x, y = rnd.randrange(14, W - 18), rnd.randrange(12, area_h)
-        size = 2 if rnd.random() < 0.8 else 4
-        op = rnd.choice([".25", ".35", ".5"])
-        tw = anim_discrete([1, 1, 0, 1], round(2.5 + rnd.random() * 3, 1), begin=round(rnd.random() * 3, 1)) if i % 3 == 0 else ""
-        out.append(f'<rect x="{x}" y="{y}" width="{size}" height="{size}" fill="{CREAM}" opacity="{op}">{tw}</rect>')
-    return "".join(out)
-
-
-# ---------------------------------------------------------------- title banner
-def hero(narrow):
+def title_screen(narrow):
+    """The hero: PUSH TO PROD's title screen with my name as the logo, in the game's night world."""
     T = Text("g")
-    check_text(HERO_TITLE, HERO_ROLE, *HERO_LINES, *HERO_LINES_NARROW)
+    W = NARROW if narrow else WIDE
+    lines = HERO_LINES_NARROW if narrow else HERO_LINES
+    play = PLAY[narrow]
+    check_text(LOGO, HERO_ROLE, play, *(s for s, _ in HI_SCORE), *lines)
+    mid = (W - 6) // 2                 # middle of the panel (its drop shadow sits to the right)
+    gw = -(-(W - 14) // GP)            # world width in game pixels; the panel clips the last one
+    css, defs, top = [], [], []
+
+    # ---- the card: logo, role, the typed lines and the call to play
     if not narrow:
-        W = WIDE
-        sw, sh, sc = scene(4)
-        H = sh + 36
-        body = panel(W, H) + stars(W, H, 22, 7, H - 40)
-        body += f'<g transform="translate(30 14)">{sc}</g>'
-        x = 30 + sw + 34
-        body += T(HERO_TITLE, x, 38 + 4, "#000000", 4) + T(HERO_TITLE, x, 38, CREAM, 4)
-        body += T(HERO_ROLE, x, 92, GREEN, 2)
-        tdefs, tbody = typing(T, HERO_LINES, x, 130, CREAM, GREEN, W)
-        body += tbody + shine(W, H, 11)
+        logo_lines = [LOGO]
+        unit, card_x, card_y, card_w = 3, 84, 40, W - 6 - 2 * 84
+        y = 56
     else:
-        W = NARROW
-        sw, sh, sc = scene(3)
-        cx = W // 2 - 2
-        y = 14
-        body = ""
-        body += f'<g transform="translate({cx - sw // 2} {y})">{sc}</g>'
-        y += sh + 18
-        body += T(HERO_TITLE, cx, y + 3, "#000000", 3, "middle") + T(HERO_TITLE, cx, y, CREAM, 3, "middle")
-        y += 21 + 18
-        for part in ("FULL-STACK SOFTWARE", "DEVELOPER"):
-            body += T(part, cx, y, GREEN, 2, "middle")
-            y += 24
-        y += 12
-        tdefs, tbody = typing(T, HERO_LINES_NARROW, cx, y, CREAM, GREEN, W, anchor="middle")
-        y += 24 + 18
-        H = y
-        body = panel(W, H) + stars(W, H, 12, 9, 120) + body + tbody + shine(W, H, 11)
-    alt = f"Hey, I'm Mohit. {HERO_ROLE.title()}. " + " · ".join(l[2:] for l in HERO_LINES)
-    return doc(W, H, body, T.defs() + SHINE + tdefs, alt)
+        logo_lines = LOGO.split(" ")
+        unit, card_x, card_y, card_w = 2, 16, 40, W - 6 - 2 * 16
+        y = 54
+    shine_w = max(len(w) for w in logo_lines) * 6 * unit + 2 + 7 * unit + 4
+    shine = "".join(f"M{-r} {r}h3v1h-3z" for r in range(7 * unit + 4))
+    logo_svg = ""
+    for i, word in enumerate(logo_lines):
+        art, letters, lw, lh = logo_art(word, unit)
+        lx = mid - lw * GP // 2
+        defs.append(f'<clipPath id="lc{i}"><path d="{letters}"/></clipPath>')
+        logo_svg += (f'<g transform="translate({lx} {y}) scale({GP})">{art}<g clip-path="url(#lc{i})">'
+                     f'<g class="shine a"><path fill="#fff1e8" fill-opacity=".85" d="{shine}"/></g></g></g>')
+        y += lh * GP + 8
+    css.append(keyframes("shine", [(0, "transform:translateX(-4px)", shine_w + 4),
+                                   (0.2, f"transform:translateX({shine_w}px)", 1)])
+               + ".shine{animation:shine 5s infinite;animation-delay:1.2s}")
+    y += 12
+    role_lines = [HERO_ROLE] if not narrow else ["FULL-STACK SOFTWARE", "DEVELOPER"]
+    role_svg = ""
+    for part in role_lines:
+        role_svg += shadowed(T, [(part, GAME_BLUE)], mid, y, "middle")
+        y += 24
+    y += 6
+    for line in lines:  # each typed line, cursor included, keeps clear of the card's edges
+        x0 = mid - T.width(line, 2) / 2
+        assert x0 - card_x >= 8 and card_x + card_w - (x0 + len(line) * 12 + 10) >= 8, f"too wide for the card: {line}"
+    tdefs, tbody = typing(T, lines, mid, y, CREAM, GREEN, W, anchor="middle")
+    y += 32
+    play_svg = f'<g class="blink">{shadowed(T, [(play, YELLOW)], mid, y, "middle")}</g>'
+    y += 14 + 16
+    card_h = y - card_y
+    card = title_card(card_x, card_y, card_w, card_h)
+
+    # ---- the world, in game pixels below the card
+    clear = card_y + card_h + 18 * GP            # room above the hero's head for the stomp
+    hero_top = (clear - 4) // GP
+    ground = hero_top + 16
+    gh = ground + 16
+    H = 4 + gh * GP + 10
+    world = f'<g transform="translate(4 4) scale({GP})">'
+    world += night_sky(gw + 1, ground)
+    # stars, kept out from behind the card
+    rnd = seeded(13)
+    stars, tw = Rects(), []
+    for _ in range(48 if not narrow else 22):
+        sx, sy = int(rnd() * gw), int(rnd() * (ground - 30))
+        px_x, px_y = 4 + sx * GP, 4 + sy * GP
+        if card_x - 8 <= px_x <= card_x + card_w + 4 and card_y - 8 <= px_y <= card_y + card_h + 4:
+            continue
+        if abs(px_x - mid) < 170 and px_y < 38:
+            continue
+        if rnd() < 0.3:
+            tw.append(f'<rect x="{sx}" y="{sy}" width="1" height="1" fill="#fff1e8" class="tw a" '
+                      f'style="animation-duration:{2.5 + rnd() * 3:.1f}s;animation-delay:-{rnd() * 3:.1f}s"/>')
+        else:
+            stars.add(sx, sy, 1, 1, "#fff1e8" if rnd() < 0.6 else "#83769c")
+    world += stars.svg() + "".join(tw)
+    if not narrow:
+        # the moon hangs in the top corner, half behind the card
+        moon_x = gw - 27
+        world += f'<g transform="translate({moon_x} 2)">{moon_art()}</g>'
+    # two layers of city, each tiled twice and scrolled at its own pace for parallax
+    for name, w, h, colour, lit, seed in [("far", 256, 64, "#152448", 0.22, 3), ("near", 256, 40, "#0c1022", 0.12, 9)]:
+        defs.append(f'<g id="{name}">{night_city(w, h, colour, lit, seed)}</g>')
+        world += (f'<g transform="translate(0 {ground - h})"><g class="{name} a">'
+                  f'<use href="#{name}"/><use href="#{name}" x="{w}"/></g></g>')
+    # three bits spinning ahead of the hero, as on the game's title strip
+    for f, rows in enumerate(BIT):
+        defs.append(f'<g id="bit{f}">{layer(rows, BIT_KEY, 0, 2)}</g>')
+    bits_x = [mid // GP - 40 + i * 18 for i in range(3)] if not narrow else [gw // 2 - 14 + i * 16 for i in range(3)]
+    for i, bx in enumerate(bits_x):
+        for f in range(4):
+            world += (f'<use href="#bit{f}" x="{bx}" y="{ground - 28}" opacity="{1 if f == 0 else 0}" '
+                      f'class="bit{f} a" style="animation-delay:-{i * 0.7 / 6:.3f}s"/>')
+    # the ground strip, one tile wider than the world so it can scroll by a tile and loop
+    tile = Canvas(16, 16)
+    tile.sprite(0, 0, GROUND_TOP, NIGHT_TILE)
+    defs.append(f'<g id="tile">{tile.svg()}</g>')
+    world += (f'<g transform="translate(0 {ground})"><g class="gnd a">'
+              + "".join(f'<use href="#tile" x="{x}"/>' for x in range(0, gw + 17, 16)) + "</g></g>")
+
+    # ---- the stomp: a bug walks in from the right, the hero jumps on it, it flattens and slides away
+    hero_x = 24 if not narrow else 6
+    bug_from, bug_base = gw + 2, (gw * 3) // 4
+    t_hit = 5.1
+    t0, t_land, arc = hop_curve(t_hit)
+    t_gone = t_hit + 0.45
+    slide = js_round(0.45 * 16 / 0.6)
+    walk = bug_from - hero_x
+    css.append(keyframes("bugx", [(0, f"transform:translateX({bug_from - bug_base}px)", walk),
+                                  (t_hit / LOOP, f"transform:translateX({hero_x - bug_base}px)", slide),
+                                  (t_gone / LOOP, f"transform:translateX({hero_x - slide - bug_base}px)", 1)]))
+    css.append(window("bugwalk", 0, t_hit))
+    css.append(window("bugflat", t_hit, t_gone))
+    css.append(keyframes("hop", [(0, "transform:translateY(0)", 1)]
+                         + [(t / LOOP, f"transform:translateY({y}px)", 1) for t, y in arc]))
+    css.append(window("onfeet", t0, t_land, inside=0))
+    css.append(window("inair", t0, t_land))
+    css.append(keyframes("pop", [(0, "transform:translateY(0)", 1), (t_hit / LOOP, "transform:translateY(0)", 8),
+                                 ((t_hit + 0.6) / LOOP, "transform:translateY(-32px)", 1)]))
+    css.append(window("popshow", t_hit, t_hit + 0.6))
+    for f in range(2):
+        defs.append(f'<g id="bug{f}">{layer(BUG[f], BUG_KEY)}</g>')
+    bug = (f'<g transform="translate({bug_base} {ground - 16})"><g class="bugx a">'
+           f'<g class="bugwalk a"><use href="#bug0" class="bw0 a"/><use href="#bug1" class="bw1 a" opacity="0"/></g>'
+           f'<g class="bugflat a" opacity="0">{layer(BUG[2], BUG_KEY)}</g></g></g>')
+    for f, rows in enumerate(RUN):
+        defs.append(f'<g id="run{f}">{layer(rows, HERO_KEY)}</g>')
+    hero = (f'<g transform="translate({hero_x} {ground - 16})"><g class="hop a">'
+            f'<g class="onfeet a">' + "".join(f'<use href="#run{f}" class="run{f} a" opacity="{1 if f == 0 else 0}"/>'
+                                              for f in range(3))
+            + f'</g><g class="inair a" opacity="0">{layer(JUMP, HERO_KEY)}</g></g></g>')
+    world += bug + hero + "</g>"
+    pop_x, pop_y = 4 + (hero_x + 30) * GP, 4 + (ground - 13) * GP  # beside the hero, where the bug was
+    top.append(f'<g class="popshow a" opacity="0"><g class="pop a">{shadowed(T, [("+100", CREAM)], pop_x, pop_y, "middle")}</g></g>')
+
+    # ---- assemble
+    css += [
+        f"@keyframes far{{to{{transform:translateX(-256px)}}}}.far{{animation:far 32s steps(256) infinite}}",
+        f"@keyframes near{{to{{transform:translateX(-256px)}}}}.near{{animation:near 17.4s steps(256) infinite}}",
+        f"@keyframes gnd{{to{{transform:translateX(-16px)}}}}.gnd{{animation:gnd .6s steps(16) infinite}}",
+        frame_cycle("run0", [0, 1, 2], 0), frame_cycle("run1", [0, 1, 2], 1), frame_cycle("run2", [0, 1, 2], 2),
+        ".run0{animation:run0 .4s infinite}.run1{animation:run1 .4s infinite}.run2{animation:run2 .4s infinite}",
+        frame_cycle("bw0", [0, 1], 0), frame_cycle("bw1", [0, 1], 1),
+        ".bw0{animation:bw0 .34s infinite}.bw1{animation:bw1 .34s infinite}",
+        *(frame_cycle(f"bit{f}", BIT_SPIN, f) for f in range(4)),
+        "".join(f".bit{f}{{animation:bit{f} .7s infinite}}" for f in range(4)),
+        "".join(f".{n}{{animation:{n} {LOOP:g}s infinite}}"
+                for n in ("bugx", "bugwalk", "bugflat", "hop", "onfeet", "inair", "pop", "popshow")),
+        keyframes("blink", [(0, "opacity:1", 1), (0.5, "opacity:0", 1)]) + ".blink{animation:blink 1s infinite}",
+        keyframes("tw", [(0, "fill:#fff1e8", 1), (0.85, "fill:#83769c", 1)]) + ".tw{animation:tw 3s infinite}",
+        "@media (prefers-reduced-motion:reduce){.a,.blink{animation:none!important}}",
+    ]
+    clip = f'<clipPath id="inside"><path d="M6 4h{W - 18}v2h2v{H - 18}h-2v2h-{W - 18}v-2h-2v-{H - 18}h2z"/></clipPath>'
+    body = (panel(W, H) + f'<g clip-path="url(#inside)">{world}</g>' + card + logo_svg
+            + role_svg + tbody + play_svg + "".join(top)
+            + f'<g transform="translate(0 {16})">{shadowed(T, HI_SCORE, mid, 0, "middle")}</g>')
+    alt = (f"Mohit Pal. {HERO_ROLE.title()}. The title screen of my game PUSH TO PROD: my name as the logo over a "
+           f"night city, a high score of 20M+ visits a month, and lines that type out: "
+           + " · ".join(l[2:] for l in lines) + ". Click to play.")
+    style = f"<style>{''.join(css)}</style>"
+    return doc(W, H, body, style + clip + "".join(defs) + T.defs() + tdefs, alt,
+               "Pixel art: the developer from my game runs along glowing night grass under a scrolling city, "
+               "jumps on a bug and squashes it, while gold bits spin above the ground.")
 
 
 # ---------------------------------------------------------------- section icons (14x14)
@@ -1040,7 +1332,7 @@ def contact(narrow):
 def main():
     for narrow in (False, True):
         sfx = "-narrow" if narrow else ""
-        save(f"hero{sfx}.svg", hero(narrow))
+        save(f"hero{sfx}.svg", title_screen(narrow))
         save(f"about{sfx}.svg", about(narrow))
         save(f"experience{sfx}.svg", experience(narrow))
         save(f"arcade{sfx}.svg", arcade_info(narrow))

@@ -1,9 +1,11 @@
 <a name="top"></a>
 <p align="center">
-  <picture>
-    <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/hero-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/hero.svg" alt="Hey, I'm Mohit. Full-stack software developer. building AI chat apps with 20M+ visits a month · serverless, event-driven backends on AWS · LLM endpoints, LangChain agents, vector search · in-app payments on iOS and Android · 2+ years shipping to production" width="100%" />
-  </picture>
+  <a href="https://mohitpal2621.github.io/mohitpal2621/" title="Click to play PUSH TO PROD, the game I built">
+    <picture>
+      <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/hero-narrow.svg" />
+      <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/hero.svg" alt="Mohit Pal, full-stack software developer, shown as the title screen of my game PUSH TO PROD with a high score of 20M+ visits a month. I build AI chat apps end to end: serverless, event-driven backends on AWS, LLM endpoints, LangChain agents and vector search, in-app payments on iOS and Android, 2+ years shipping to production. Click to play the game." width="100%" />
+    </picture>
+  </a>
 </p>
 
 <p align="center">
