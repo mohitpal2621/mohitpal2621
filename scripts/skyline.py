@@ -2,6 +2,7 @@
 
 Writes
   art/skyline/last-12-months.svg, last-30-days.svg, last-90-days.svg and one SVG per year,
+  each with a -narrow twin for phones,
   docs/skyline/data.json (every day since the account was created, for the interactive 3D page),
   and refreshes the "pick a range" list in README.md between the skyline markers.
 
@@ -149,9 +150,11 @@ def level_of(c, maxc):
     return min(4, int(math.ceil(c / maxc * 5)) - 1)
 
 
-def render(rows, heading, note):
-    """One rotating skyline panel for the given days."""
-    W, H = 900, 400
+def render(rows, heading, note, narrow=False):
+    """One rotating skyline panel for the given days; narrow is the phone version."""
+    # 846 px is GitHub's README column on desktop, so the pixel lettering stays crisp.
+    # The narrow height is worked out below, once the world is built.
+    W, H = (360, 0) if narrow else (846, 400)
     T = Text("g")
     st = stats(rows)
     first = datetime.date.fromisoformat(rows[0][0])
@@ -160,10 +163,11 @@ def render(rows, heading, note):
     nweeks = cells[-1][0] + 1
     maxc = max([c for *_, c, _ in cells] + [1])
     small = nweeks <= 16
-    sp = min(46.0, 640.0 / max(nweeks - 1, 1))
+    sp = min(30.0 if narrow else 46.0, (280.0 if narrow else 640.0) / max(nweeks - 1, 1))
     sz = sp if small else sp * 1.5          # a deeper floor reads better in 3D for long ranges
+    k = round(min(1.0, sp / 12.0), 2)       # pins get thinner when the weeks sit close together
     squash = 0.44
-    cx, cy = 450, 262 if small else 256
+    cx, cy = W // 2 - 2, 262 if small else 256
     sway = (-26, 18) if small else (-13, 9)
     dur = 16
 
@@ -185,30 +189,36 @@ def render(rows, heading, note):
 
     tile = max(3.0, min(sp * 0.42, 12.0))
     floor_empty, floor_lit, pins, labels, ticks = [], [], [], [], []
-    # month labels on the front edge, at least three weeks apart so they never crowd
+    # month labels on the front edge, far enough apart that they never touch (a label is about 34 px wide)
+    need = max(3, math.ceil(44 / sp))
+    every = math.ceil(need / 4.35)          # label every month, or every 2nd or 3rd one when the weeks sit close
     marks, last_month = [], None
     for w in range(nweeks):
         wk = [c for c in cells if c[0] == w]
         if not wk:
             continue
         month = datetime.date.fromisoformat(wk[-1][3]).month
-        if month != last_month:
+        if month != last_month and (month - 1) % every == 0:
             marks.append((w, month))
         last_month = month
-    if len(marks) > 1 and marks[1][0] - marks[0][0] < 3:
+    if len(marks) > 1 and marks[1][0] - marks[0][0] < need:
         marks = marks[1:]
     kept = []
     for w, m in marks:
-        if not kept or w - kept[-1][0] >= 3:
+        if not kept or w - kept[-1][0] >= need:
             kept.append((w, m))
     for w, m in kept:
         x, z = fx(w), fz(6) + 0.8 * sz
         ticks.append(f"M{x:.1f} {z - 0.3 * sz:.1f}v{0.3 * sz:.1f}")
         labels.append(f'<g transform="translate({x:.1f} {z:.1f})">{upright(T(MONTHS[m - 1], 0, 2, P["silver"], 2, "middle"))}</g>')
 
+    def pin_h(c):
+        return (12 + (118 if not small else 104) * (c / maxc) ** 0.6) * (0.8 if narrow else 1)
+
     mid = math.radians(sum(sway) / 2)
     order = sorted(cells, key=lambda c: fx(c[0]) * math.sin(mid) + fz(c[1]) * math.cos(mid))
     grow0 = 0.4
+    bw, cw, gw = 3 * k, 7 * k, 12 * k       # bar, cap and glow widths
     for w, d, c, ds in order:
         x, z = fx(w), fz(d)
         if c == 0:
@@ -217,18 +227,18 @@ def render(rows, heading, note):
         lv = level_of(c, maxc)
         col = LEVELS[lv]
         floor_lit.append(f'<rect x="{x - tile / 2:.1f}" y="{z - tile / 2:.1f}" width="{tile:.1f}" height="{tile:.1f}" fill="{col}" fill-opacity=".55"/>')
-        h = 12 + (118 if not small else 104) * (c / maxc) ** 0.6
+        h = pin_h(c)
         begin = grow0 + w * (0.03 if not small else 0.12) + (6 - d) * 0.01
         kb = begin / (begin + 0.9)
         grow = f'dur="{begin + 0.9:.2f}s" fill="freeze" calcMode="spline" keyTimes="0;{kb:.3f};1" keySplines="0 0 1 1;.2 .8 .2 1"'
-        bar = (f'<rect x="-1.5" y="{-h:.1f}" width="3" height="{h:.1f}" fill="url(#bar{lv})">'
+        bar = (f'<rect x="{-bw / 2:g}" y="{-h:.1f}" width="{bw:g}" height="{h:.1f}" fill="url(#bar{lv})">'
                f'<animate attributeName="height" values="0;0;{h:.1f}" {grow}/>'
                f'<animate attributeName="y" values="0;0;{-h:.1f}" {grow}/></rect>')
         kc = (begin + 0.7) / (begin + 0.9)
         cap = (f'<g><animate attributeName="opacity" values="0;0;1" keyTimes="0;{kc:.3f};1" dur="{begin + 0.9:.2f}s" fill="freeze"/>'
-               f'<rect x="-6" y="{-h - 6:.1f}" width="12" height="12" fill="{col}" fill-opacity=".22"/>'
-               f'<rect x="-3.5" y="{-h - 3.5:.1f}" width="7" height="7" fill="{col}"/>'
-               f'<rect x="-3.5" y="{-h - 3.5:.1f}" width="3" height="2" fill="{P["white"]}" fill-opacity=".85"/></g>')
+               f'<rect x="{-gw / 2:g}" y="{-h - gw / 2:.1f}" width="{gw:g}" height="{gw:g}" fill="{col}" fill-opacity=".22"/>'
+               f'<rect x="{-cw / 2:g}" y="{-h - cw / 2:.1f}" width="{cw:g}" height="{cw:g}" fill="{col}"/>'
+               f'<rect x="{-cw / 2:g}" y="{-h - cw / 2:.1f}" width="{3 * k:g}" height="{2 * k:g}" fill="{P["white"]}" fill-opacity=".85"/></g>')
         tip = f'<title>{c} contribution{"s" if c != 1 else ""} on {nice_day(ds)}, {ds[:4]}</title>'
         pins.append(f'<g transform="translate({x:.1f} {z:.1f})">{tip}{upright(bar + cap)}</g>')
 
@@ -248,20 +258,47 @@ def render(rows, heading, note):
     )
     # header, stats and legend
     num = f"{st['total']:,}"
-    hx = 30
+    hx = 22 if narrow else 30
+    words = f"contribution{'s' if st['total'] != 1 else ''}"
     head = T(num, hx, 22, "#7ee787", 3)
-    head += T(f"contribution{'s' if st['total'] != 1 else ''} {heading}", hx + T.width(num, 3) + 14, 29, P["white"], 2)
     bits = [f"{st['active']} active day{'s' if st['active'] != 1 else ''}",
             f"best streak {st['streak']} day{'s' if st['streak'] != 1 else ''}"]
-    if st["top"][1]:
-        bits.append(f"busiest {nice_day(st['top'][0])} ({st['top'][1]})")
-    head += T("  ·  ".join(bits), hx, 58, P["silver"], 2)
-    lx = W - 30 - (T.width("less", 2) + 5 * 16 + T.width("more", 2) + 20)
+    if narrow:
+        # one short line each, so the lettering stays readable on a phone
+        head += T(words, hx + T.width(num, 3) + 12, 29, P["white"], 2)
+        head += T(heading, hx, 52, P["white"], 2)
+        for i, bit in enumerate(bits):
+            head += T(bit, hx, 78 + 20 * i, P["silver"], 2)
+        head_bottom = 78 + 20 * (len(bits) - 1) + 14
+    else:
+        head += T(f"{words} {heading}", hx + T.width(num, 3) + 14, 29, P["white"], 2)
+        if st["top"][1]:
+            bits.append(f"busiest {nice_day(st['top'][0])} ({st['top'][1]})")
+        head += T("  ·  ".join(bits), hx, 58, P["silver"], 2)
+    if narrow:
+        # Fit the turning world under the header: track its top and bottom through the whole sway.
+        def sy(a, x, z):
+            return squash * (x * math.sin(a) + z * math.cos(a))
+
+        top = bottom = 0.0
+        for a in (math.radians(sway[0] + (sway[1] - sway[0]) * i / 8) for i in range(9)):
+            for w, d, c, _ in cells:
+                if c:
+                    top = min(top, sy(a, fx(w), fz(d)) - pin_h(c) - gw / 2)
+            for x in (px0, px0 + pw):
+                for z in (pz0, pz0 + pd):
+                    top, bottom = min(top, sy(a, x, z)), max(bottom, sy(a, x, z))
+            for w, _ in kept:
+                bottom = max(bottom, sy(a, fx(w), fz(6) + 0.8 * sz) + 16)
+        cy = round(head_bottom + 16 - top)
+        H = round(cy + bottom + 14 + 34)
+    lx = W - hx - (T.width("less", 2) + 5 * 16 + T.width("more", 2) + 20)
     legend = T("less", lx, H - 34, P["silver"], 2)
     for i, col in enumerate(LEVELS):
         legend += f'<rect x="{lx + T.width("less", 2) + 10 + i * 16}" y="{H - 35}" width="12" height="12" fill="{col}"/>'
     legend += T("more", lx + T.width("less", 2) + 10 + 5 * 16 + 4, H - 34, P["silver"], 2)
-    hint = T(note, 30, H - 34, "#8b949e", 2)
+    # on a phone the button under the panel already says it opens in 3D, and "click" would be wrong
+    hint = "" if narrow else T(note, 30, H - 34, "#8b949e", 2)
     defs = (T.defs()
             + "".join(f'<linearGradient id="bar{i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="{c}" stop-opacity=".15"/>'
                       f'<stop offset="1" stop-color="{c}"/></linearGradient>' for i, c in enumerate(LEVELS))
@@ -300,20 +337,39 @@ def ranges(days, today_iso):
 
 def readme_block(made):
     labels = {"last-30-days": "Last 30 days", "last-90-days": "Last 90 days"}
+
+    def picture(key, alt, pad):
+        """The panel, with its narrow twin on phones (like every other panel in the README)."""
+        return [f"{pad}<picture>",
+                f'{pad}  <source media="(max-width: 600px)" srcset="{RAW}/art/skyline/{key}-narrow.svg" />',
+                f'{pad}  <img src="{RAW}/art/skyline/{key}.svg" alt="{alt}" width="100%" />',
+                f"{pad}</picture>"]
+
     lines = ["<!-- skyline:start -->", '<p align="center">',
-             f'  <a href="{PAGE}" title="Open it in 3D: rotate, zoom and pick any dates"><img src="{RAW}/art/skyline/last-12-months.svg" '
-             f'alt="{made[0][2]["total"]} contributions in the last 12 months as a slowly turning 3D skyline: one green pin per active day, taller and brighter on busier days" width="100%" /></a>',
+             f'  <a href="{PAGE}" title="Open it in 3D: rotate, zoom and pick any dates">',
+             *picture("last-12-months", f'{made[0][2]["total"]} contributions in the last 12 months as a slowly turning 3D '
+                      "skyline: one green pin per active day, taller and brighter on busier days", "    "),
+             "  </a>",
              "</p>", "",
              '<p align="center">',
              f'  <a href="{PAGE}" title="Rotate it, zoom in and pick any dates"><img src="{RAW}/art/pixel/btn-3d.svg" alt="Open in 3D and pick any dates" height="30" /></a>',
              "</p>", ""]
-    for key, heading, st in made[1:]:
-        name = labels.get(key, key + (" so far" if "so far" in heading else ""))
-        lines += [f'<details name="skyline-range">',
-                  f'<summary><b>📅 {name}</b> · {st["total"]:,} contribution{"s" if st["total"] != 1 else ""}</summary>',
-                  '<br />', '<p align="center">',
-                  f'  <img src="{RAW}/art/skyline/{key}.svg" alt="{st["total"]} contributions {heading} as a 3D skyline" width="100%" />',
-                  "</p>", "</details>", ""]
+
+    def group(summary, items):
+        out = ['<details name="skyline-range">', f"<summary>{summary}</summary>", "<br />"]
+        for key, heading, st in items:
+            out += ['<p align="center">', *picture(key, f'{st["total"]} contributions {heading} as a 3D skyline', "  "), "</p>"]
+        return out + ["</details>", ""]
+
+    # the two recent windows get a row each; every calendar year shares one row, newest first
+    recent = [m for m in made[1:] if m[0] in labels]
+    years = [m for m in made[1:] if m[0] not in labels]
+    for key, heading, st in recent:
+        n = st["total"]
+        lines += group(f"<b>📅 {labels[key]}</b> · {n:,} contribution{'s' if n != 1 else ''}", [(key, heading, st)])
+    if years:
+        span = years[0][0] if len(years) == 1 else f"{years[-1][0]} to {years[0][0]}"
+        lines += group(f"<b>🗓️ Year by year</b> · {span}", years)
     lines.append("<!-- skyline:end -->")
     return "\n".join(lines)
 
@@ -333,9 +389,10 @@ def main():
     made = []
     for key, heading, rows in ranges(days, today):
         note = "click to rotate it yourself" if key == "last-12-months" else "open in 3D for any dates"
-        svg, st = render(rows, heading, note)
-        with open(os.path.join(out_dir, f"{key}.svg"), "w", encoding="utf-8") as fh:
-            fh.write(svg)
+        for narrow in (False, True):
+            svg, st = render(rows, heading, note, narrow)
+            with open(os.path.join(out_dir, f"{key}{'-narrow' if narrow else ''}.svg"), "w", encoding="utf-8") as fh:
+                fh.write(svg)
         made.append((key, heading, st))
         print(f"{key}: {st['total']} contributions, {st['active']} active days")
     # data for the interactive page
