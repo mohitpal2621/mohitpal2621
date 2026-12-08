@@ -153,7 +153,7 @@
   <a href="https://mohitpal2621.github.io/mohitpal2621/skyline/" title="Open it in 3D: rotate, zoom and pick any dates">
     <picture>
       <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-12-months-narrow.svg" />
-      <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-12-months.svg" alt="1413 contributions in the last 12 months as a slowly turning 3D skyline: one green pin per active day, taller and brighter on busier days" width="100%" />
+      <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-12-months.svg" alt="1427 contributions in the last 12 months as a slowly turning 3D skyline: one green pin per active day, taller and brighter on busier days" width="100%" />
     </picture>
   </a>
 </p>
@@ -163,23 +163,23 @@
 </p>
 
 <details name="skyline-range">
-<summary><b>📅 Last 30 days</b> · 257 contributions</summary>
+<summary><b>📅 Last 30 days</b> · 271 contributions</summary>
 <br />
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-30-days-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-30-days.svg" alt="257 contributions in the last 30 days as a 3D skyline" width="100%" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-30-days.svg" alt="271 contributions in the last 30 days as a 3D skyline" width="100%" />
   </picture>
 </p>
 </details>
 
 <details name="skyline-range">
-<summary><b>📅 Last 90 days</b> · 1,102 contributions</summary>
+<summary><b>📅 Last 90 days</b> · 1,116 contributions</summary>
 <br />
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-90-days-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-90-days.svg" alt="1102 contributions in the last 90 days as a 3D skyline" width="100%" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-90-days.svg" alt="1116 contributions in the last 90 days as a 3D skyline" width="100%" />
   </picture>
 </p>
 </details>
@@ -190,7 +190,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/2026-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/2026.svg" alt="1407 contributions in 2026 so far as a 3D skyline" width="100%" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/2026.svg" alt="1421 contributions in 2026 so far as a 3D skyline" width="100%" />
   </picture>
 </p>
 <p align="center">
