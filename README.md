@@ -163,12 +163,12 @@
 </p>
 
 <details name="skyline-range">
-<summary><b>📅 Last 30 days</b> · 273 contributions</summary>
+<summary><b>📅 Last 30 days</b> · 271 contributions</summary>
 <br />
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-30-days-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-30-days.svg" alt="273 contributions in the last 30 days as a 3D skyline" width="100%" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-30-days.svg" alt="271 contributions in the last 30 days as a 3D skyline" width="100%" />
   </picture>
 </p>
 </details>
