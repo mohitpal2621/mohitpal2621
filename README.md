@@ -35,7 +35,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/about-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/about.svg" alt="Pixel art of me coding at night while a cat naps on the monitor. I build AI chat apps with 20M+ visits a month and 600K+ installs, end to end: serverless backends on AWS, LLM endpoints, in-app payments and the web and mobile apps on top. Now: Software Developer at 4 Way Technologies. Building: SpicyChat AI · PixelChat AI · ChatReal AI. Studied: B.Tech CSE, MAIT Delhi (2024) · CGPA 8.7. Based In: Gurgaon, India." width="100%" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/about.svg" alt="Pixel art of me coding at night while a cat naps on the monitor. I build AI chat apps with 20M+ visits a month and 600K+ installs, end to end: serverless backends on AWS, LLM endpoints, in-app payments and the web and mobile apps on top. Now: Software Developer at 4 Way Technologies. Building: PixelChat AI · ChatReal AI. Studied: B.Tech CSE, MAIT Delhi (2024) · CGPA 8.7. Based In: Gurgaon, India." width="100%" />
   </picture>
 </p>
 
@@ -50,7 +50,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/experience-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/experience.svg" alt="Software Developer at 4 Way Technologies, Delhi, since Aug 2024. Spicychat Ai & Pixelchat Ai (20M+ VISITS/MO, 600K+ INSTALLS): AI character chat platforms, built for NextDay AI. Backend and frontend, end to end, on web, iOS and Android. Serverless microservices on AWS Lambda, API Gateway and DynamoDB. Event-driven jobs on EventBridge, SQS and Step Functions. Content moderation and payments features for SpicyChat. Localization in 9 languages, cached on Cloudflare's CDN. Premium content via Contentful + GraphQL, no app release. Chatreal Ai (IOS + ANDROID): In-house AI companion app with 3D characters. In-app purchases and subscriptions, verified server-side. Real-time renewals and cancellations via Google Cloud Pub/Sub. NestJS APIs with rate limits on chat and LLM endpoints. Private client code, but happy to walk you through the design." width="100%" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/pixel/experience.svg" alt="Software Developer at 4 Way Technologies, Delhi, since Aug 2024. Pixelchat Ai & Sister Platform (20M+ VISITS/MO, 600K+ INSTALLS): AI character chat platforms, built for NextDay AI. Backend and frontend, end to end, on web, iOS and Android. Serverless microservices on AWS Lambda, API Gateway and DynamoDB. Event-driven jobs on EventBridge, SQS and Step Functions. Content moderation and payments features. Localization in 9 languages, cached on Cloudflare's CDN. Premium content via Contentful + GraphQL, no app release. Chatreal Ai (IOS + ANDROID): In-house AI companion app with 3D characters. In-app purchases and subscriptions, verified server-side. Real-time renewals and cancellations via Google Cloud Pub/Sub. NestJS APIs with rate limits on chat and LLM endpoints. Private client code, but happy to walk you through the design." width="100%" />
   </picture>
 </p>
 

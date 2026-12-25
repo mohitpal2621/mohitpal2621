@@ -51,7 +51,7 @@ ABOUT_TEXT = ("I build AI chat apps with **20M+** visits a month and **600K+** i
               "serverless backends on AWS, LLM endpoints, in-app payments and the web and mobile apps on top.")
 ABOUT_FACTS = [
     ("NOW", "Software Developer at 4 Way Technologies"),
-    ("BUILDING", "SpicyChat AI · PixelChat AI · ChatReal AI"),
+    ("BUILDING", "PixelChat AI · ChatReal AI"),
     ("STUDIED", "B.Tech CSE, MAIT Delhi (2024) · CGPA 8.7"),
     ("BASED IN", "Gurgaon, India"),
 ]
@@ -61,13 +61,13 @@ JOB = {
     "when": "AUG 2024 - NOW",
     "role": "Software Developer · Delhi, India",
     "blocks": [
-        {"name": "SPICYCHAT AI & PIXELCHAT AI", "sub": "AI character chat platforms, built for NextDay AI",
+        {"name": "PIXELCHAT AI & SISTER PLATFORM", "sub": "AI character chat platforms, built for NextDay AI",
          "badges": ["20M+ VISITS/MO", "600K+ INSTALLS"],
          "bullets": [
              "Backend and frontend, end to end, on web, iOS and Android",
              "Serverless microservices on AWS Lambda, API Gateway and DynamoDB",
              "Event-driven jobs on EventBridge, SQS and Step Functions",
-             "Content moderation and payments features for SpicyChat",
+             "Content moderation and payments features",
              "Localization in 9 languages, cached on Cloudflare's CDN",
              "Premium content via Contentful + GraphQL, no app release",
          ],
