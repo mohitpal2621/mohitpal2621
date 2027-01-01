@@ -163,34 +163,40 @@
 </p>
 
 <details name="skyline-range">
-<summary><b>📅 Last 30 days</b> · 286 contributions</summary>
+<summary><b>📅 Last 30 days</b> · 266 contributions</summary>
 <br />
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-30-days-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-30-days.svg" alt="286 contributions in the last 30 days as a 3D skyline" width="100%" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-30-days.svg" alt="266 contributions in the last 30 days as a 3D skyline" width="100%" />
   </picture>
 </p>
 </details>
 
 <details name="skyline-range">
-<summary><b>📅 Last 90 days</b> · 1,218 contributions</summary>
+<summary><b>📅 Last 90 days</b> · 1,208 contributions</summary>
 <br />
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-90-days-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-90-days.svg" alt="1218 contributions in the last 90 days as a 3D skyline" width="100%" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/last-90-days.svg" alt="1208 contributions in the last 90 days as a 3D skyline" width="100%" />
   </picture>
 </p>
 </details>
 
 <details name="skyline-range">
-<summary><b>🗓️ Year by year</b> · 2021 to 2026</summary>
+<summary><b>🗓️ Year by year</b> · 2021 to 2027</summary>
 <br />
 <p align="center">
   <picture>
+    <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/2027-narrow.svg" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/2027.svg" alt="0 contributions in 2027 so far as a 3D skyline" width="100%" />
+  </picture>
+</p>
+<p align="center">
+  <picture>
     <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/2026-narrow.svg" />
-    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/2026.svg" alt="1637 contributions in 2026 so far as a 3D skyline" width="100%" />
+    <img src="https://raw.githubusercontent.com/mohitpal2621/mohitpal2621/main/art/skyline/2026.svg" alt="1637 contributions in 2026 as a 3D skyline" width="100%" />
   </picture>
 </p>
 <p align="center">
